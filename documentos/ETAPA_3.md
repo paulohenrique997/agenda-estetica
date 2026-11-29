@@ -54,15 +54,24 @@ Além dos testes automatizados, foram realizadas verificações manuais na inter
 - consulta do histórico do cliente;
 - cadastro de agendamentos em horários coincidentes ou sobrepostos, inclusive para o mesmo profissional.
 
-Durante a conferência da interface, a tela de clientes foi apresentada com a listagem e os controles de cadastro, edição e exclusão. O funcionamento das demais operações foi confirmado durante os testes manuais realizados no ambiente local.
+A rota de consulta de clientes (`GET /api/clientes`) foi acessada no navegador e retornou os registros cadastrados. Em seguida, a rota `GET /api/historico/3` foi testada após a reinicialização do servidor. A resposta foi bem-sucedida e retornou quatro agendamentos associados ao cliente de identificador 3, com dados de data, horário, procedimento, profissional, observações e status.
 
-### 5.3 Evidências
+### 5.3 Evidências reunidas
 
-As capturas de tela da aplicação e, quando aplicável, das respostas da API devem ser organizadas para acompanhar a entrega e demonstrar visualmente as funcionalidades verificadas. A imagem da tela de clientes já foi registrada durante a conferência; recomenda-se reunir também evidências das telas de profissionais, procedimentos, agenda, horários sobrepostos e histórico.
+Durante a conferência foram recebidas capturas de tela das seguintes áreas e operações:
+
+1. Painel inicial e gerenciamento de clientes.
+2. Gerenciamento de profissionais.
+3. Gerenciamento de procedimentos.
+4. Cadastro e listagem de agendamentos.
+5. Resposta da API com a listagem de clientes.
+6. Resposta da API com o histórico do cliente de ID 3, contendo quatro registros.
+
+As imagens demonstram a interface e as respostas da API durante a verificação manual. Devem ser inseridas no conjunto de evidências ou no documento de entrega, conforme o formato solicitado pelo professor.
 
 ## 6. Pendências para a entrega
 
-- Organizar as capturas de tela das principais funcionalidades e incluí-las nos materiais de entrega.
+- Organizar as capturas de tela recebidas em um documento de evidências ou no relatório da etapa.
 - Conferir a consistência entre os diagramas, o banco de dados e a versão final da aplicação.
 - Conferir a documentação e os arquivos do repositório após as últimas alterações.
 - Referenciar o repositório atualizado na Plataforma Virtual UCEFF (Connect), conforme as orientações da entrega.
@@ -70,8 +79,8 @@ As capturas de tela da aplicação e, quando aplicável, das respostas da API de
 
 ## 7. Considerações da etapa
 
-A Etapa 3 ampliou a implementação para aproximá-la do escopo definido no planejamento. O sistema passou a oferecer uma interface integrada para as principais operações, além de validações relacionadas aos cadastros e agendamentos. Os cinco testes automatizados foram aprovados e o responsável pelo projeto confirmou o funcionamento das operações principais por meio de testes manuais. A preparação dos materiais comprobatórios e a revisão final permanecem como atividades para a sequência do projeto.
+A Etapa 3 ampliou a implementação para aproximá-la do escopo definido no planejamento. O sistema passou a oferecer uma interface integrada para as principais operações, além de validações relacionadas aos cadastros e agendamentos. Os cinco testes automatizados foram aprovados e as principais operações foram confirmadas por testes manuais, incluindo a consulta de histórico, cuja API retornou quatro registros para o cliente consultado. A organização final das evidências e a revisão dos materiais de entrega permanecem como atividades de fechamento.
 
 ---
 
-**Base documental:** arquivos técnicos disponíveis na pasta `documentos` do repositório AgendaEstética, incluindo o código da aplicação, os scripts SQL, a documentação da API e os testes automatizados, complementados pelas verificações manuais informadas durante a revisão da etapa.
+**Base documental:** arquivos técnicos disponíveis na pasta `documentos` do repositório AgendaEstética, incluindo o código da aplicação, os scripts SQL, a documentação da API e os testes automatizados, complementados pelas verificações manuais e capturas de tela apresentadas durante a revisão da etapa.
