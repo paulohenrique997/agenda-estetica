@@ -1,95 +1,47 @@
 # Documentação da API — AgendaEstética
 
-## Visão geral
-API desenvolvida em Python com Flask e Flask-SQLAlchemy, utilizando banco SQLite local.
-
 ## Execução
-A partir da pasta que contém `app.py` e a pasta `templates`:
 
-```bash
-pip install -r requirements.txt
-python app.py
-```
+Na pasta `documentos`, instale as dependências e execute `python app.py`. Acesse `http://127.0.0.1:5000`.
 
-A aplicação fica disponível em `http://127.0.0.1:5000`. O arquivo do banco de dados é criado localmente como `agenda_estetica.db`.
-
-## Endpoints implementados
+## Rotas disponíveis
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/clientes` | Lista clientes |
-| POST | `/api/clientes` | Cadastra cliente |
-| GET | `/api/profissionais` | Lista profissionais |
-| POST | `/api/profissionais` | Cadastra profissional |
-| GET | `/api/procedimentos` | Lista procedimentos |
-| POST | `/api/procedimentos` | Cadastra procedimento |
-| GET | `/api/agendamentos` | Lista agendamentos |
-| POST | `/api/agendamentos` | Cadastra agendamento |
-| PATCH | `/api/agendamentos/<id>` | Atualiza data, horário ou status |
-| DELETE | `/api/agendamentos/<id>` | Exclui agendamento |
+| GET, POST | `/api/clientes` | Listar e cadastrar clientes |
+| PATCH, DELETE | `/api/clientes/<id>` | Editar e excluir clientes sem vínculos |
+| GET, POST | `/api/profissionais` | Listar e cadastrar profissionais |
+| PATCH, DELETE | `/api/profissionais/<id>` | Editar e excluir profissionais sem vínculos |
+| GET, POST | `/api/procedimentos` | Listar e cadastrar procedimentos |
+| PATCH, DELETE | `/api/procedimentos/<id>` | Editar e excluir procedimentos sem vínculos |
+| GET, POST | `/api/agendamentos` | Listar e cadastrar agendamentos |
+| PATCH, DELETE | `/api/agendamentos/<id>` | Atualizar status/data/horário e excluir |
+| GET | `/api/historico/<cliente_id>` | Consultar histórico de um cliente |
 
-A versão atual oferece listagem e cadastro para clientes, profissionais e procedimentos. Atualização e exclusão estão disponíveis somente para agendamentos.
+## Filtros de agendamento
 
-## Exemplos JSON
+A rota GET `/api/agendamentos` aceita `data`, `status`, `cliente_id` e `profissional_id` como parâmetros de consulta. Exemplo: `/api/agendamentos?data=2026-12-01&status=Agendado`.
 
-### POST /api/clientes
-```json
-{
-  "nome": "Mariana Costa",
-  "telefone": "(49) 99999-0001",
-  "email": "mariana.teste@example.com"
-}
-```
+## Regras e validações
 
-### POST /api/profissionais
-```json
-{
-  "nome": "Carla Souza",
-  "especialidade": "Estética facial",
-  "telefone": "(49) 99999-1001"
-}
-```
+- Campos obrigatórios e formatos são validados.
+- IDs de cliente, profissional e procedimento devem existir.
+- Profissionais inativos não podem receber novos agendamentos.
+- A agenda impede sobreposição de horários considerando a duração do procedimento.
+- Cadastros vinculados a agendamentos não podem ser excluídos.
+- Status aceitos: `Agendado`, `Concluído` e `Cancelado`.
 
-### POST /api/procedimentos
-```json
-{
-  "nome": "Limpeza de pele",
-  "descricao": "Procedimento demonstrativo",
-  "duracao_minutos": 60,
-  "valor": 150.0
-}
-```
+## Exemplo de criação de agendamento
 
-### POST /api/agendamentos
-Os IDs devem existir previamente no banco.
 ```json
 {
   "cliente_id": 1,
   "profissional_id": 1,
   "procedimento_id": 1,
-  "data": "2026-11-20",
-  "horario": "14:00",
-  "observacoes": "Agendamento de teste"
+  "data": "2026-12-01",
+  "horario": "09:00",
+  "observacoes": "Registro fictício para teste"
 }
 ```
 
-### PATCH /api/agendamentos/1
-```json
-{
-  "status": "Concluído"
-}
-```
-
-Status previstos: `Agendado`, `Concluído` e `Cancelado`.
-
-## Respostas HTTP
-- 200: consulta ou atualização realizada.
-- 201: registro criado.
-- 400: dados ausentes ou inválidos.
-- 404: registro relacionado ou agendamento não encontrado.
-- 409: conflito, como e-mail duplicado ou horário já ocupado.
-
-Erros retornam JSON com os campos `sucesso` e `mensagem`.
-
-## Banco de dados
-A aplicação usa SQLite local. A criação automática das tabelas ocorre por `db.create_all()` na inicialização do Flask. Os scripts SQL no repositório são materiais de documentação e preparação do banco; compare-os com os modelos Python antes de executar ambos no mesmo banco.
+Respostas de erro usam JSON com `sucesso: false` e `mensagem`. Códigos comuns: 400 (dados inválidos), 404 (recurso não encontrado) e 409 (conflito de horário ou vínculo).
