@@ -1,10 +1,13 @@
+import os
 import unittest
-from app import app, db, Cliente, Profissional, Procedimento, Agendamento
+
+os.environ['AGENDA_DATABASE_URL'] = 'sqlite://'
+from app import app, db, Cliente, Profissional, Procedimento
 
 
 class AgendaEsteticaTests(unittest.TestCase):
     def setUp(self):
-        app.config.update(TESTING=True, SQLALCHEMY_DATABASE_URI="sqlite://")
+        app.config.update(TESTING=True)
         with app.app_context():
             db.drop_all()
             db.create_all()
