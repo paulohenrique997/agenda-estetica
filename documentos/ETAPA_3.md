@@ -22,17 +22,19 @@ No backend, foram ampliadas as rotas de manutenção, incluídas validações de
 | Gerenciar clientes | Cadastro, consulta, edição e exclusão |
 | Gerenciar profissionais | Cadastro, consulta, edição e exclusão |
 | Gerenciar procedimentos | Cadastro, consulta, edição e exclusão |
-| Gerenciar agendamentos | Cadastro, consulta, atualização de status e exclusão |
-| Consultar histórico | Endpoint de histórico por cliente |
+| Gerenciar agendamentos | Cadastro, consulta, edição, atualização de status e exclusão |
+| Consultar histórico | Consulta do histórico por cliente |
 | Permitir horários coincidentes | O sistema aceita agendamentos em horários sobrepostos |
 
 ## 4. Qualidade técnica
 
 A aplicação mantém a arquitetura baseada em Python, Flask, Flask-SQLAlchemy e SQLite. A interface utiliza HTML, CSS e JavaScript, comunicando-se com o backend por requisições HTTP e respostas JSON. Foram mantidos os scripts SQL e a coleção Postman da etapa anterior como materiais de apoio. Os dados demonstrativos devem ser fictícios.
 
-## 5. Plano de testes e revisão
+## 5. Testes e revisão
 
-Foram elaborados e executados testes automatizados para verificar algumas das funcionalidades da aplicação. Os testes realizados contemplaram:
+### 5.1 Testes automatizados
+
+Foram elaborados e executados cinco testes automatizados no ambiente local:
 
 1. Listagem de clientes.
 2. Criação de agendamento.
@@ -40,28 +42,36 @@ Foram elaborados e executados testes automatizados para verificar algumas das fu
 4. Validação de campo obrigatório no cadastro de clientes.
 5. Impedimento de exclusão de cliente que possui agendamento vinculado.
 
-**Resultado dos testes automatizados:** os cinco testes executados no ambiente local foram aprovados.
+**Resultado:** os cinco testes automatizados foram aprovados.
 
-Ainda devem ser verificados outros cenários de funcionamento, incluindo:
+### 5.2 Testes manuais da aplicação
 
-1. Inicializar a aplicação e acessar a página inicial.
-2. Cadastrar, consultar, editar e excluir profissionais e procedimentos.
-3. Editar e excluir registros que não possuam vínculos.
-4. Atualizar o status de um agendamento.
-5. Consultar agenda com filtros e histórico por cliente.
-6. Conferir as operações da API utilizando o Postman.
+Além dos testes automatizados, foram realizadas verificações manuais na interface. O responsável pelo projeto confirmou o funcionamento das telas e das operações principais, incluindo:
 
-As evidências dos testes adicionais, como capturas de tela da interface e respostas do Postman, deverão ser registradas após a realização dessas verificações.
+- visualização e manutenção dos cadastros de clientes, profissionais e procedimentos;
+- criação e edição de agendamentos;
+- cancelamento e atualização de status;
+- consulta do histórico do cliente;
+- cadastro de agendamentos em horários coincidentes ou sobrepostos, inclusive para o mesmo profissional.
 
-## 6. Pendências para a etapa final
+Durante a conferência da interface, a tela de clientes foi apresentada com a listagem e os controles de cadastro, edição e exclusão. O funcionamento das demais operações foi confirmado durante os testes manuais realizados no ambiente local.
 
-- Executar os cenários de teste que ainda não foram verificados.
-- Registrar capturas de tela da interface e das operações da API.
-- Conferir a consistência entre os diagramas, o banco e as funcionalidades finais.
-- Revisar o README e a documentação técnica.
-- Preparar o relatório final com evidências de cada etapa.
-- Gravar o pitch de 7 a 10 minutos demonstrando o sistema em funcionamento.
+### 5.3 Evidências
+
+As capturas de tela da aplicação e, quando aplicável, das respostas da API devem ser organizadas para acompanhar a entrega e demonstrar visualmente as funcionalidades verificadas. A imagem da tela de clientes já foi registrada durante a conferência; recomenda-se reunir também evidências das telas de profissionais, procedimentos, agenda, horários sobrepostos e histórico.
+
+## 6. Pendências para a entrega
+
+- Organizar as capturas de tela das principais funcionalidades e incluí-las nos materiais de entrega.
+- Conferir a consistência entre os diagramas, o banco de dados e a versão final da aplicação.
+- Conferir a documentação e os arquivos do repositório após as últimas alterações.
+- Referenciar o repositório atualizado na Plataforma Virtual UCEFF (Connect), conforme as orientações da entrega.
+- Preparar para a etapa final o projeto compactado, o documento explicativo, os diagramas, as evidências e o pitch de apresentação, conforme solicitado para a entrega final.
 
 ## 7. Considerações da etapa
 
-A Etapa 3 ampliou a implementação para aproximá-la do escopo definido no planejamento. O sistema passou a oferecer uma interface integrada para as principais operações, além de validações relacionadas aos cadastros e agendamentos. Os testes automatizados realizados apresentaram resultados satisfatórios. A próxima etapa deve concentrar-se na verificação das funcionalidades restantes, coleta de evidências, revisão geral e preparação da apresentação final.
+A Etapa 3 ampliou a implementação para aproximá-la do escopo definido no planejamento. O sistema passou a oferecer uma interface integrada para as principais operações, além de validações relacionadas aos cadastros e agendamentos. Os cinco testes automatizados foram aprovados e o responsável pelo projeto confirmou o funcionamento das operações principais por meio de testes manuais. A preparação dos materiais comprobatórios e a revisão final permanecem como atividades para a sequência do projeto.
+
+---
+
+**Base documental:** arquivos técnicos disponíveis na pasta `documentos` do repositório AgendaEstética, incluindo o código da aplicação, os scripts SQL, a documentação da API e os testes automatizados, complementados pelas verificações manuais informadas durante a revisão da etapa.
