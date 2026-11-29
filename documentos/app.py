@@ -118,7 +118,6 @@ def resource_routes(model, label, fields, required):
                 horario_fixo = (data.get("horario_fixo") or "").strip()
                 if horario_fixo:
                     datetime.strptime(horario_fixo, "%H:%M")
-                    return response_error("Horário fixo inválido. Use HH:MM.")
                 values["horario_fixo"] = horario_fixo or None
             except (TypeError, ValueError):
                 return response_error("Duração, valor ou horário fixo inválido.")
