@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from flask import Flask, jsonify, request, render_template
@@ -9,8 +9,11 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "agenda_estetica.db"
 
 app = Flask(__name__, template_folder="templates")
-app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{DB_PATH.as_posix()}"
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config.update(
+    SQLALCHEMY_DATABASE_URI=f"sqlite:///{DB_PATH.as_posix()}",
+    SQLALCHEMY_TRACK_MODIFICATIONS=False,
+    JSON_SORT_KEYS=False,
+)
 db = SQLAlchemy(app)
 
 
@@ -47,30 +50,127 @@ class Agendamento(db.Model):
     cliente_id = db.Column(db.Integer, db.ForeignKey("clientes.id"), nullable=False)
     profissional_id = db.Column(db.Integer, db.ForeignKey("profissionais.id"), nullable=False)
     procedimento_id = db.Column(db.Integer, db.ForeignKey("procedimentos.id"), nullable=False)
-    data = db.Column(db.String(10), nullable=False)      # YYYY-MM-DD
-    horario = db.Column(db.String(5), nullable=False)    # HH:MM
+    data = db.Column(db.String(10), nullable=False)
+    horario = db.Column(db.String(5), nullable=False)
     status = db.Column(db.String(20), nullable=False, default="Agendado")
     observacoes = db.Column(db.Text)
-    __table_args__ = (
-        UniqueConstraint("profissional_id", "data", "horario",
-                         name="uq_profissional_data_horario"),
-    )
+    __table_args__ = (UniqueConstraint("profissional_id", "data", "horario",
+                                       name="uq_profissional_data_horario"),)
 
 
-def erro(mensagem, codigo=400):
-    return jsonify({"sucesso": False, "mensagem": mensagem}), codigo
+def response_error(message, code=400):
+    return jsonify({"sucesso": False, "mensagem": message}), code
 
 
-def validar_texto(payload, campo):
-    valor = payload.get(campo)
-    if not isinstance(valor, str) or not valor.strip():
+def payload():
+    return request.get_json(silent=True) or {}
+
+
+def required_text(data, field):
+    value = data.get(field)
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def serialize(record):
+    return {column.name: getattr(record, column.name)
+            for column in record.__table__.columns}
+
+
+def parse_date_time(date_value, time_value):
+    try:
+        start = datetime.strptime(f"{date_value} {time_value}", "%Y-%m-%d %H:%M")
+        return start
+    except (TypeError, ValueError):
         return None
-    return valor.strip()
 
 
-def serializar(modelo):
-    campos = ["id"] + [c.name for c in modelo.__table__.columns if c.name != "id"]
-    return {campo: getattr(modelo, campo) for campo in campos}
+def commit_or_conflict():
+    try:
+        db.session.commit()
+        return None
+    except Exception:
+        db.session.rollback()
+        return response_error("Não foi possível salvar. Verifique os dados e conflitos de horário.", 409)
+
+
+def resource_routes(model, label, fields, required):
+    # Rotas CRUD genéricas registradas para cada entidade.
+    endpoint = label.lower()
+    def list_items():
+        return jsonify([serialize(x) for x in model.query.order_by(model.id.desc()).all()])
+    def create_item():
+        data = payload()
+        values = {}
+        for field in required:
+            value = required_text(data, field)
+            if not value:
+                return response_error(f"O campo {field} é obrigatório.")
+            values[field] = value
+        for field in fields:
+            if field not in values and field in data:
+                values[field] = data[field]
+        if model is Procedimento:
+            try:
+                values["duracao_minutos"] = int(data.get("duracao_minutos", 0))
+                values["valor"] = float(data.get("valor", 0))
+            except (TypeError, ValueError):
+                return response_error("Duração e valor devem ser numéricos.")
+            if values["duracao_minutos"] <= 0 or values["valor"] < 0:
+                return response_error("Informe duração positiva e valor igual ou maior que zero.")
+        item = model(**values)
+        db.session.add(item)
+        error = commit_or_conflict()
+        if error:
+            return error
+        return jsonify({"sucesso": True, endpoint[:-1] if endpoint.endswith("s") else endpoint:
+                        serialize(item)}), 201
+    def update_item(item_id):
+        item = db.session.get(model, item_id)
+        if not item:
+            return response_error(f"{label[:-1]} não encontrado.", 404)
+        data = payload()
+        for field in fields:
+            if field in data:
+                value = data[field]
+                if field in required and (not isinstance(value, str) or not value.strip()):
+                    return response_error(f"O campo {field} não pode ficar vazio.")
+                setattr(item, field, value.strip() if isinstance(value, str) else value)
+        if model is Procedimento:
+            try:
+                if "duracao_minutos" in data:
+                    item.duracao_minutos = int(data["duracao_minutos"])
+                if "valor" in data:
+                    item.valor = float(data["valor"])
+            except (TypeError, ValueError):
+                return response_error("Duração e valor devem ser numéricos.")
+            if item.duracao_minutos <= 0 or item.valor < 0:
+                return response_error("Duração deve ser positiva e valor não pode ser negativo.")
+        error = commit_or_conflict()
+        if error:
+            return error
+        return jsonify({"sucesso": True, "registro": serialize(item)})
+    def delete_item(item_id):
+        item = db.session.get(model, item_id)
+        if not item:
+            return response_error(f"{label[:-1]} não encontrado.", 404)
+        # Não remove registros referenciados por agendamentos.
+        fk = {"clientes": "cliente_id", "profissionais": "profissional_id",
+              "procedimentos": "procedimento_id"}[model.__tablename__]
+        if Agendamento.query.filter(getattr(Agendamento, fk) == item_id).first():
+            return response_error("Registro possui agendamentos vinculados e não pode ser excluído.", 409)
+        db.session.delete(item)
+        error = commit_or_conflict()
+        return error or jsonify({"sucesso": True, "mensagem": "Registro excluído."})
+    app.add_url_rule(f"/api/{endpoint}", f"list_{endpoint}", list_items, methods=["GET"])
+    app.add_url_rule(f"/api/{endpoint}", f"create_{endpoint}", create_item, methods=["POST"])
+    app.add_url_rule(f"/api/{endpoint}/<int:item_id>", f"update_{endpoint}", update_item, methods=["PATCH"])
+    app.add_url_rule(f"/api/{endpoint}/<int:item_id>", f"delete_{endpoint}", delete_item, methods=["DELETE"])
+
+
+resource_routes(Cliente, "clientes", ["nome", "telefone", "email"], ["nome", "telefone"])
+resource_routes(Profissional, "profissionais", ["nome", "especialidade", "telefone", "ativo"], ["nome"])
+resource_routes(Procedimento, "procedimentos",
+                ["nome", "descricao", "duracao_minutos", "valor", "ativo"], ["nome"])
 
 
 @app.get("/")
@@ -78,149 +178,121 @@ def inicio():
     return render_template("index.html")
 
 
-@app.get("/api/clientes")
-def listar_clientes():
-    return jsonify([serializar(x) for x in Cliente.query.order_by(Cliente.nome).all()])
-
-
-@app.post("/api/clientes")
-def criar_cliente():
-    payload = request.get_json(silent=True) or {}
-    nome = validar_texto(payload, "nome")
-    telefone = validar_texto(payload, "telefone")
-    if not nome or not telefone:
-        return erro("Informe nome e telefone.")
-    cliente = Cliente(nome=nome, telefone=telefone,
-                      email=(payload.get("email") or "").strip() or None)
-    db.session.add(cliente)
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        return erro("Não foi possível cadastrar. Verifique se o e-mail já está em uso.", 409)
-    return jsonify({"sucesso": True, "cliente": serializar(cliente)}), 201
-
-
-@app.get("/api/profissionais")
-def listar_profissionais():
-    return jsonify([serializar(x) for x in Profissional.query.order_by(Profissional.nome).all()])
-
-
-@app.post("/api/profissionais")
-def criar_profissional():
-    payload = request.get_json(silent=True) or {}
-    nome = validar_texto(payload, "nome")
-    if not nome:
-        return erro("O nome do profissional é obrigatório.")
-    item = Profissional(nome=nome,
-                        especialidade=(payload.get("especialidade") or "").strip(),
-                        telefone=(payload.get("telefone") or "").strip())
-    db.session.add(item)
-    db.session.commit()
-    return jsonify({"sucesso": True, "profissional": serializar(item)}), 201
-
-
-@app.get("/api/procedimentos")
-def listar_procedimentos():
-    return jsonify([serializar(x) for x in Procedimento.query.order_by(Procedimento.nome).all()])
-
-
-@app.post("/api/procedimentos")
-def criar_procedimento():
-    payload = request.get_json(silent=True) or {}
-    nome = validar_texto(payload, "nome")
-    try:
-        duracao = int(payload.get("duracao_minutos", 0))
-        valor = float(payload.get("valor", 0))
-    except (TypeError, ValueError):
-        return erro("Duração e valor devem ser numéricos.")
-    if not nome or duracao <= 0 or valor < 0:
-        return erro("Informe nome, duração positiva e valor igual ou maior que zero.")
-    item = Procedimento(nome=nome, descricao=payload.get("descricao", ""),
-                        duracao_minutos=duracao, valor=valor)
-    db.session.add(item)
-    db.session.commit()
-    return jsonify({"sucesso": True, "procedimento": serializar(item)}), 201
-
-
 @app.get("/api/agendamentos")
 def listar_agendamentos():
-    return jsonify([serializar(x) for x in Agendamento.query.order_by(
+    query = Agendamento.query
+    for field in ("data", "status", "cliente_id", "profissional_id"):
+        value = request.args.get(field)
+        if value:
+            query = query.filter(getattr(Agendamento, field) == value)
+    return jsonify([serialize(x) for x in query.order_by(
         Agendamento.data, Agendamento.horario).all()])
+
+
+def validate_references(data):
+    try:
+        ids = {key: int(data[key]) for key in
+               ("cliente_id", "profissional_id", "procedimento_id")}
+    except (KeyError, TypeError, ValueError):
+        return None, response_error("Informe IDs válidos de cliente, profissional e procedimento.")
+    for model, key, title in ((Cliente, "cliente_id", "Cliente"),
+                              (Profissional, "profissional_id", "Profissional"),
+                              (Procedimento, "procedimento_id", "Procedimento")):
+        record = db.session.get(model, ids[key])
+        if not record:
+            return None, response_error(f"{title} não encontrado.", 404)
+        if hasattr(record, "ativo") and not record.ativo:
+            return None, response_error(f"{title} está inativo.")
+    return ids, None
+
+
+def has_schedule_conflict(professional_id, date_value, time_value, procedure_id, exclude_id=None):
+    start = parse_date_time(date_value, time_value)
+    if not start:
+        return True
+    procedure = db.session.get(Procedimento, procedure_id)
+    duration = procedure.duracao_minutos if procedure else 0
+    end = start + timedelta(minutes=duration)
+    existing = Agendamento.query.filter_by(profissional_id=professional_id, data=date_value).all()
+    for item in existing:
+        if item.id == exclude_id or item.status == "Cancelado":
+            continue
+        other_start = parse_date_time(item.data, item.horario)
+        other_procedure = db.session.get(Procedimento, item.procedimento_id)
+        if other_start and other_procedure:
+            other_end = other_start + timedelta(minutes=other_procedure.duracao_minutos)
+            if start < other_end and other_start < end:
+                return True
+    return False
 
 
 @app.post("/api/agendamentos")
 def criar_agendamento():
-    payload = request.get_json(silent=True) or {}
-    obrigatorios = ["cliente_id", "profissional_id", "procedimento_id", "data", "horario"]
-    if any(payload.get(c) in (None, "") for c in obrigatorios):
-        return erro("Informe cliente, profissional, procedimento, data e horário.")
-    try:
-        datetime.strptime(payload["data"], "%Y-%m-%d")
-        datetime.strptime(payload["horario"], "%H:%M")
-        cliente_id = int(payload["cliente_id"])
-        profissional_id = int(payload["profissional_id"])
-        procedimento_id = int(payload["procedimento_id"])
-    except (ValueError, TypeError):
-        return erro("IDs, data ou horário possuem formato inválido.")
-    if not Cliente.query.get(cliente_id):
-        return erro("Cliente não encontrado.", 404)
-    if not Profissional.query.get(profissional_id):
-        return erro("Profissional não encontrado.", 404)
-    if not Procedimento.query.get(procedimento_id):
-        return erro("Procedimento não encontrado.", 404)
-    item = Agendamento(
-        cliente_id=cliente_id, profissional_id=profissional_id,
-        procedimento_id=procedimento_id, data=payload["data"],
-        horario=payload["horario"], observacoes=payload.get("observacoes", "")
-    )
+    data = payload()
+    ids, error = validate_references(data)
+    if error:
+        return error
+    date_value, time_value = data.get("data"), data.get("horario")
+    if not parse_date_time(date_value, time_value):
+        return response_error("Data ou horário inválido. Use AAAA-MM-DD e HH:MM.")
+    if has_schedule_conflict(ids["profissional_id"], date_value, time_value, ids["procedimento_id"]):
+        return response_error("Profissional já possui atendimento nesse intervalo.", 409)
+    item = Agendamento(**ids, data=date_value, horario=time_value,
+                       observacoes=(data.get("observacoes") or "").strip())
     db.session.add(item)
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        return erro("Horário já ocupado para este profissional ou dados inválidos.", 409)
-    return jsonify({"sucesso": True, "agendamento": serializar(item)}), 201
+    error = commit_or_conflict()
+    if error:
+        return error
+    return jsonify({"sucesso": True, "agendamento": serialize(item)}), 201
 
 
 @app.patch("/api/agendamentos/<int:item_id>")
 def atualizar_agendamento(item_id):
     item = db.session.get(Agendamento, item_id)
     if not item:
-        return erro("Agendamento não encontrado.", 404)
-    payload = request.get_json(silent=True) or {}
-    if "data" in payload:
-        try:
-            datetime.strptime(payload["data"], "%Y-%m-%d")
-        except (ValueError, TypeError):
-            return erro("Data inválida. Use AAAA-MM-DD.")
-        item.data = payload["data"]
-    if "horario" in payload:
-        try:
-            datetime.strptime(payload["horario"], "%H:%M")
-        except (ValueError, TypeError):
-            return erro("Horário inválido. Use HH:MM.")
-        item.horario = payload["horario"]
-    if "status" in payload:
-        if payload["status"] not in ["Agendado", "Concluído", "Cancelado"]:
-            return erro("Status inválido.")
-        item.status = payload["status"]
-    try:
-        db.session.commit()
-    except Exception:
+        return response_error("Agendamento não encontrado.", 404)
+    data = payload()
+    if "status" in data:
+        if data["status"] not in ("Agendado", "Concluído", "Cancelado"):
+            return response_error("Status inválido.")
+        item.status = data["status"]
+    for field in ("data", "horario"):
+        if field in data:
+            setattr(item, field, data[field])
+    if not parse_date_time(item.data, item.horario):
         db.session.rollback()
-        return erro("Conflito: este horário já está ocupado.", 409)
-    return jsonify({"sucesso": True, "agendamento": serializar(item)})
+        return response_error("Data ou horário inválido. Use AAAA-MM-DD e HH:MM.")
+    if item.status != "Cancelado" and has_schedule_conflict(
+        item.profissional_id, item.data, item.horario, item.procedimento_id, item.id
+    ):
+        db.session.rollback()
+        return response_error("Profissional já possui atendimento nesse intervalo.", 409)
+    error = commit_or_conflict()
+    return error or jsonify({"sucesso": True, "agendamento": serialize(item)})
 
 
 @app.delete("/api/agendamentos/<int:item_id>")
 def excluir_agendamento(item_id):
     item = db.session.get(Agendamento, item_id)
     if not item:
-        return erro("Agendamento não encontrado.", 404)
+        return response_error("Agendamento não encontrado.", 404)
     db.session.delete(item)
-    db.session.commit()
-    return jsonify({"sucesso": True, "mensagem": "Agendamento removido."})
+    error = commit_or_conflict()
+    return error or jsonify({"sucesso": True, "mensagem": "Agendamento removido."})
+
+
+@app.get("/api/historico/<int:cliente_id>")
+def historico_cliente(cliente_id):
+    if not db.session.get(Cliente, cliente_id):
+        return response_error("Cliente não encontrado.", 404)
+    registros = Agendamento.query.filter_by(cliente_id=cliente_id).order_by(
+        Agendamento.data.desc(), Agendamento.horario.desc()).all()
+    return jsonify([serialize(x) for x in registros])
+
+
+@app.errorhandler(404)
+def not_found(_error):
+    return response_error("Rota ou recurso não encontrado.", 404)
 
 
 with app.app_context():
