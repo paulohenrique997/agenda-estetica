@@ -1,6 +1,8 @@
 PRAGMA foreign_keys = ON;
 
--- Estrutura compatível com os modelos definidos em app.py.
+-- Estrutura de referência compatível com os modelos atuais definidos em app.py.
+-- O sistema permite horários coincidentes/sobrepostos; por isso não há
+-- restrição UNIQUE entre profissional, data e horário.
 
 CREATE TABLE IF NOT EXISTS clientes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -38,7 +40,5 @@ CREATE TABLE IF NOT EXISTS agendamentos (
     observacoes TEXT,
     FOREIGN KEY (cliente_id) REFERENCES clientes(id),
     FOREIGN KEY (profissional_id) REFERENCES profissionais(id),
-    FOREIGN KEY (procedimento_id) REFERENCES procedimentos(id),
-    CONSTRAINT uq_profissional_data_horario
-        UNIQUE (profissional_id, data, horario)
+    FOREIGN KEY (procedimento_id) REFERENCES procedimentos(id)
 );
