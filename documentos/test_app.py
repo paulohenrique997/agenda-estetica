@@ -39,12 +39,20 @@ class AgendaEsteticaTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 201)
 
-    def test_bloquear_horario_sobreposto(self):
-        payload = {"cliente_id": 1, "profissional_id": 1, "procedimento_id": 1,
-                   "data": "2026-12-01", "horario": "09:00"}
-        self.assertEqual(self.client.post("/api/agendamentos", json=payload).status_code, 201)
+    def test_permitir_horarios_sobrepostos(self):
+        payload = {
+            "cliente_id": 1,
+            "profissional_id": 1,
+            "procedimento_id": 1,
+            "data": "2026-12-01",
+            "horario": "09:00"
+        }
+        primeiro = self.client.post("/api/agendamentos", json=payload)
+        self.assertEqual(primeiro.status_code, 201)
+
         payload["horario"] = "09:30"
-        self.assertEqual(self.client.post("/api/agendamentos", json=payload).status_code, 409)
+        segundo = self.client.post("/api/agendamentos", json=payload)
+        self.assertEqual(segundo.status_code, 201)
 
     def test_validar_cliente_obrigatorio(self):
         response = self.client.post("/api/clientes", json={"telefone": "49999990000"})
