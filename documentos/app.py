@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from pathlib import Path
+import os
 
 from flask import Flask, jsonify, request, render_template
 from flask_sqlalchemy import SQLAlchemy
@@ -10,7 +11,7 @@ DB_PATH = BASE_DIR / "agenda_estetica.db"
 
 app = Flask(__name__, template_folder="templates")
 app.config.update(
-    SQLALCHEMY_DATABASE_URI=f"sqlite:///{DB_PATH.as_posix()}",
+    SQLALCHEMY_DATABASE_URI=os.environ.get("AGENDA_DATABASE_URL", f"sqlite:///{DB_PATH.as_posix()}"),
     SQLALCHEMY_TRACK_MODIFICATIONS=False,
     JSON_SORT_KEYS=False,
 )
@@ -295,9 +296,7 @@ def not_found(_error):
     return response_error("Rota ou recurso não encontrado.", 404)
 
 
-with app.app_context():
-    db.create_all()
-
-
 if __name__ == "__main__":
+    with app.app_context():
+        db.create_all()
     app.run(debug=True)
