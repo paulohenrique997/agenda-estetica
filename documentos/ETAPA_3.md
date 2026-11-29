@@ -13,7 +13,7 @@ O projeto tem como finalidade apoiar a organização de clínicas de estética p
 
 Nesta etapa, a interface foi ampliada para permitir a utilização das principais funções diretamente pelo navegador. Foram incluídos formulários e listagens para clientes, profissionais, procedimentos e agendamentos. Também foram adicionadas operações de edição e exclusão para os cadastros, atualização de status dos agendamentos e mensagens de retorno ao usuário.
 
-No backend, foram ampliadas as rotas de manutenção, incluídas validações de campos obrigatórios e referências, filtros para consulta de agendamentos e uma rota para consultar o histórico de um cliente. A verificação de disponibilidade passou a considerar a duração cadastrada do procedimento, evitando sobreposição de atendimentos para o mesmo profissional. Cadastros vinculados a agendamentos não podem ser excluídos, evitando referências inválidas.
+No backend, foram ampliadas as rotas de manutenção, incluídas validações de campos obrigatórios e referências, filtros para consulta de agendamentos e uma rota para consultar o histórico de um cliente. A verificação de disponibilidade passou a considerar a duração cadastrada do procedimento, evitando sobreposição de atendimentos para o mesmo profissional. Também foi incluído um horário fixo no cadastro de procedimentos; ao selecionar um procedimento no formulário de agendamento, esse horário é sugerido automaticamente, mas permanece editável. Cadastros vinculados a agendamentos não podem ser excluídos, evitando referências inválidas.
 
 ## 3. Relação com o escopo inicial
 
