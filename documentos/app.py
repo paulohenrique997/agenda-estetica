@@ -1,10 +1,10 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 import os
 
 from flask import Flask, jsonify, request, render_template
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import UniqueConstraint, inspect, text
+from sqlalchemy import inspect, text
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "agenda_estetica.db"
@@ -56,8 +56,6 @@ class Agendamento(db.Model):
     horario = db.Column(db.String(5), nullable=False)
     status = db.Column(db.String(20), nullable=False, default="Agendado")
     observacoes = db.Column(db.Text)
-    __table_args__ = (UniqueConstraint("profissional_id", "data", "horario",
-                                       name="uq_profissional_data_horario"),)
 
 
 def response_error(message, code=400):
@@ -80,8 +78,7 @@ def serialize(record):
 
 def parse_date_time(date_value, time_value):
     try:
-        start = datetime.strptime(f"{date_value} {time_value}", "%Y-%m-%d %H:%M")
-        return start
+        return datetime.strptime(f"{date_value} {time_value}", "%Y-%m-%d %H:%M")
     except (TypeError, ValueError):
         return None
 
@@ -92,7 +89,7 @@ def commit_or_conflict():
         return None
     except Exception:
         db.session.rollback()
-        return response_error("Não foi possível salvar. Verifique os dados e conflitos de horário.", 409)
+        return response_error("Não foi possível salvar. Verifique os dados informados.", 409)
 
 
 def resource_routes(model, label, fields, required):
@@ -217,26 +214,6 @@ def validate_references(data):
     return ids, None
 
 
-def has_schedule_conflict(professional_id, date_value, time_value, procedure_id, exclude_id=None):
-    start = parse_date_time(date_value, time_value)
-    if not start:
-        return True
-    procedure = db.session.get(Procedimento, procedure_id)
-    duration = procedure.duracao_minutos if procedure else 0
-    end = start + timedelta(minutes=duration)
-    existing = Agendamento.query.filter_by(profissional_id=professional_id, data=date_value).all()
-    for item in existing:
-        if item.id == exclude_id or item.status == "Cancelado":
-            continue
-        other_start = parse_date_time(item.data, item.horario)
-        other_procedure = db.session.get(Procedimento, item.procedimento_id)
-        if other_start and other_procedure:
-            other_end = other_start + timedelta(minutes=other_procedure.duracao_minutos)
-            if start < other_end and other_start < end:
-                return True
-    return False
-
-
 @app.post("/api/agendamentos")
 def criar_agendamento():
     data = payload()
@@ -246,8 +223,6 @@ def criar_agendamento():
     date_value, time_value = data.get("data"), data.get("horario")
     if not parse_date_time(date_value, time_value):
         return response_error("Data ou horário inválido. Use AAAA-MM-DD e HH:MM.")
-    if has_schedule_conflict(ids["profissional_id"], date_value, time_value, ids["procedimento_id"]):
-        return response_error("Profissional já possui atendimento nesse intervalo.", 409)
     item = Agendamento(**ids, data=date_value, horario=time_value,
                        observacoes=(data.get("observacoes") or "").strip())
     db.session.add(item)
@@ -273,11 +248,6 @@ def atualizar_agendamento(item_id):
     if not parse_date_time(item.data, item.horario):
         db.session.rollback()
         return response_error("Data ou horário inválido. Use AAAA-MM-DD e HH:MM.")
-    if item.status != "Cancelado" and has_schedule_conflict(
-        item.profissional_id, item.data, item.horario, item.procedimento_id, item.id
-    ):
-        db.session.rollback()
-        return response_error("Profissional já possui atendimento nesse intervalo.", 409)
     error = commit_or_conflict()
     return error or jsonify({"sucesso": True, "agendamento": serialize(item)})
 
@@ -309,6 +279,38 @@ def not_found(_error):
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
+        # Migra bancos antigos removendo a restrição de horário único sem perder agendamentos.
+        if db.engine.dialect.name == "sqlite":
+            with db.engine.connect() as connection:
+                connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+                connection.commit()
+                table_sql = connection.execute(text(
+                    "SELECT sql FROM sqlite_master WHERE type='table' AND name='agendamentos'"
+                )).scalar()
+                if table_sql and "uq_profissional_data_horario" in table_sql:
+                    connection.exec_driver_sql("""
+                        CREATE TABLE agendamentos_nova (
+                            id INTEGER NOT NULL PRIMARY KEY,
+                            cliente_id INTEGER NOT NULL REFERENCES clientes (id),
+                            profissional_id INTEGER NOT NULL REFERENCES profissionais (id),
+                            procedimento_id INTEGER NOT NULL REFERENCES procedimentos (id),
+                            data VARCHAR(10) NOT NULL,
+                            horario VARCHAR(5) NOT NULL,
+                            status VARCHAR(20) NOT NULL,
+                            observacoes TEXT
+                        )
+                    """)
+                    connection.exec_driver_sql("""
+                        INSERT INTO agendamentos_nova
+                        (id, cliente_id, profissional_id, procedimento_id, data, horario, status, observacoes)
+                        SELECT id, cliente_id, profissional_id, procedimento_id, data, horario, status, observacoes
+                        FROM agendamentos
+                    """)
+                    connection.exec_driver_sql("DROP TABLE agendamentos")
+                    connection.exec_driver_sql("ALTER TABLE agendamentos_nova RENAME TO agendamentos")
+                    connection.commit()
+                connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+                connection.commit()
         # Migração simples para bancos locais criados antes do horário fixo.
         columns = {column["name"] for column in inspect(db.engine).get_columns("procedimentos")}
         if "horario_fixo" not in columns:
