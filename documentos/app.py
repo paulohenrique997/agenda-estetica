@@ -116,7 +116,8 @@ def resource_routes(model, label, fields, required):
                 values["duracao_minutos"] = int(data.get("duracao_minutos", 0))
                 values["valor"] = float(data.get("valor", 0))
                 horario_fixo = (data.get("horario_fixo") or "").strip()
-                if horario_fixo and not datetime.strptime(horario_fixo, "%H:%M"):
+                if horario_fixo:
+                    datetime.strptime(horario_fixo, "%H:%M")
                     return response_error("Horário fixo inválido. Use HH:MM.")
                 values["horario_fixo"] = horario_fixo or None
             except (TypeError, ValueError):
@@ -181,7 +182,7 @@ def resource_routes(model, label, fields, required):
 resource_routes(Cliente, "clientes", ["nome", "telefone", "email"], ["nome", "telefone"])
 resource_routes(Profissional, "profissionais", ["nome", "especialidade", "telefone", "ativo"], ["nome"])
 resource_routes(Procedimento, "procedimentos",
-                ["nome", "descricao", "duracao_minutos", "valor", "ativo"], ["nome"])
+                ["nome", "descricao", "duracao_minutos", "horario_fixo", "valor", "ativo"], ["nome"])
 
 
 @app.get("/")
