@@ -49,7 +49,9 @@ As capturas de tela e os resultados estão organizados no documento separado de 
 
 ## 6. Produção científica
 
-A orientação da atividade exige uma produção científica conforme o formato indicado pelo professor em sala de aula. O formato, tema e extensão dessa produção precisam ser confirmados para que o material seja elaborado corretamente; este arquivo registra a contribuição técnica do software, mas não substitui uma produção científica separada.
+Foi elaborado um artigo técnico-científico com o título **“Desenvolvimento de um sistema web para organização de agendamentos em clínicas de estética e cirurgia plástica: o projeto AgendaEstética”**. O texto apresenta a fundamentação sobre sistemas digitais de agendamento, a metodologia de desenvolvimento, as tecnologias utilizadas, as funcionalidades implementadas, os testes realizados e as limitações da versão atual.
+
+O artigo contextualiza o sistema para uma clínica de estética e cirurgia plástica, mas delimita sua finalidade atual à organização administrativa de cadastros e agendamentos. Não atribui à aplicação recursos de prontuário, gestão cirúrgica ou acompanhamento clínico que não foram implementados. As versões finais em DOCX e PDF devem ser incluídas nesta pasta e anexadas à plataforma virtual, conforme as orientações do professor.
 
 ## 7. Repositório
 
