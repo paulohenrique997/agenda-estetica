@@ -27,6 +27,7 @@ A rota GET `/api/agendamentos` aceita `data`, `status`, `cliente_id` e `profissi
 - Campos obrigatórios e formatos são validados.
 - IDs de cliente, profissional e procedimento devem existir.
 - Profissionais inativos não podem receber novos agendamentos.
+- Cada procedimento possui um horário fixo sugerido (`horario_fixo`, formato `HH:MM`), preenchido automaticamente na interface ao selecionar o procedimento. O horário do agendamento continua editável.
 - A agenda impede sobreposição de horários considerando a duração do procedimento.
 - Cadastros vinculados a agendamentos não podem ser excluídos.
 - Status aceitos: `Agendado`, `Concluído` e `Cancelado`.
