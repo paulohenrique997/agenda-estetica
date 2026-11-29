@@ -23,7 +23,7 @@ O AgendaEstética é uma aplicação web acadêmica para apoiar a organização 
 - SQLite
 - HTML, CSS e JavaScript
 
-## Como executar localmente
+## Diagramas e documentação final\n- `DIAGRAMAS_MER_UML.md`: MER, diagrama de caso de uso e diagrama de sequência atualizados.\n- `ETAPA_1.md` a `ETAPA_4.md`: documentação das quatro etapas do projeto.\n- `schema.sql`: estrutura de referência sem restrição de horário único, alinhada à regra atual de horários sobrepostos.\n\n## Como executar localmente
 Requer Python 3.10 ou superior.
 
 Na pasta `documentos`, crie e ative um ambiente virtual:
@@ -51,7 +51,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-Acesse http://127.0.0.1:5000. O banco SQLite `agenda_estetica.db` é criado localmente na primeira inicialização.
+Acesse http://127.0.0.1:5000. O banco SQLite `agenda_estetica.db` é criado localmente na primeira inicialização. O servidor inicia com o modo de depuração desativado; para habilitá-lo somente durante o desenvolvimento, defina `FLASK_DEBUG=1`.
 
 ## Testes automatizados
 Na pasta `documentos`, execute:
