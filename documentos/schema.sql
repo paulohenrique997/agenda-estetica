@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS procedimentos (
     nome VARCHAR(120) NOT NULL,
     descricao TEXT,
     duracao_minutos INTEGER NOT NULL,
+    horario_fixo VARCHAR(5),
     valor FLOAT NOT NULL DEFAULT 0,
     ativo BOOLEAN NOT NULL DEFAULT 1
 );
