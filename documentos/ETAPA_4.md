@@ -29,7 +29,7 @@ O sistema inclui cadastros de clientes, profissionais e procedimentos, registro 
 | Diagramas | `DIAGRAMAS_MER_UML.md` |
 | Orientações de execução | `README.md` |
 
-Os PDFs da apresentação final, do documento detalhado do projeto, dos diagramas e das evidências devem acompanhar a submissão final e ser adicionados ao repositório como arquivos complementares.
+Os arquivos complementares preparados para a submissão são: `Apresentacao_Final_AgendaEstetica.pdf` (slides da apresentação), `Documento_Apresentacao_Final_AgendaEstetica.pdf` (descrição detalhada do projeto), `Diagramas_MER_UML_AgendaEstetica.pdf` (MER e UML), `Evidencias_Etapa_3_AgendaEstetica.pdf` (capturas das telas e da API) e `Relatorio_de_Testes_AgendaEstetica.pdf` (resultados dos testes). Esses PDFs precisam ser enviados à pasta `documentos` do repositório e anexados na plataforma virtual, conforme os campos disponíveis.
 
 ## 4. Verificação e resultados
 
