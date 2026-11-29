@@ -4,7 +4,7 @@ import os
 
 from flask import Flask, jsonify, request, render_template
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import UniqueConstraint, inspect, text
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "agenda_estetica.db"
@@ -41,6 +41,7 @@ class Procedimento(db.Model):
     nome = db.Column(db.String(120), nullable=False)
     descricao = db.Column(db.Text)
     duracao_minutos = db.Column(db.Integer, nullable=False)
+    horario_fixo = db.Column(db.String(5), nullable=True)
     valor = db.Column(db.Float, nullable=False, default=0)
     ativo = db.Column(db.Boolean, default=True, nullable=False)
 
@@ -114,8 +115,12 @@ def resource_routes(model, label, fields, required):
             try:
                 values["duracao_minutos"] = int(data.get("duracao_minutos", 0))
                 values["valor"] = float(data.get("valor", 0))
+                horario_fixo = (data.get("horario_fixo") or "").strip()
+                if horario_fixo and not datetime.strptime(horario_fixo, "%H:%M"):
+                    return response_error("Horário fixo inválido. Use HH:MM.")
+                values["horario_fixo"] = horario_fixo or None
             except (TypeError, ValueError):
-                return response_error("Duração e valor devem ser numéricos.")
+                return response_error("Duração, valor ou horário fixo inválido.")
             if values["duracao_minutos"] <= 0 or values["valor"] < 0:
                 return response_error("Informe duração positiva e valor igual ou maior que zero.")
         item = model(**values)
@@ -142,8 +147,13 @@ def resource_routes(model, label, fields, required):
                     item.duracao_minutos = int(data["duracao_minutos"])
                 if "valor" in data:
                     item.valor = float(data["valor"])
+                if "horario_fixo" in data:
+                    horario_fixo = (data.get("horario_fixo") or "").strip()
+                    if horario_fixo:
+                        datetime.strptime(horario_fixo, "%H:%M")
+                    item.horario_fixo = horario_fixo or None
             except (TypeError, ValueError):
-                return response_error("Duração e valor devem ser numéricos.")
+                return response_error("Duração, valor ou horário fixo inválido.")
             if item.duracao_minutos <= 0 or item.valor < 0:
                 return response_error("Duração deve ser positiva e valor não pode ser negativo.")
         error = commit_or_conflict()
@@ -299,4 +309,9 @@ def not_found(_error):
 if __name__ == "__main__":
     with app.app_context():
         db.create_all()
+        # Migração simples para bancos locais criados antes do horário fixo.
+        columns = {column["name"] for column in inspect(db.engine).get_columns("procedimentos")}
+        if "horario_fixo" not in columns:
+            with db.engine.begin() as connection:
+                connection.execute(text("ALTER TABLE procedimentos ADD COLUMN horario_fixo VARCHAR(5)"))
     app.run(debug=True)
