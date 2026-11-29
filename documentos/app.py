@@ -316,4 +316,5 @@ if __name__ == "__main__":
         if "horario_fixo" not in columns:
             with db.engine.begin() as connection:
                 connection.execute(text("ALTER TABLE procedimentos ADD COLUMN horario_fixo VARCHAR(5)"))
-    app.run(debug=True)
+    debug_mode = os.environ.get("FLASK_DEBUG", "").lower() in ("1", "true", "yes")
+    app.run(debug=debug_mode)
